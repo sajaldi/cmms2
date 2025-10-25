@@ -1,0 +1,14 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+    {# Mantenemos los botones originales de Django como 'Añadir' #}
+    {{ block.super }}
+
+    {# Añadimos nuestro botón personalizado #}
+    <li>
+        <a href="{% url 'admin:maintenance_calendario_mp' %}" class="addlink">
+            Ver Calendario Anual de MP
+        </a>
+    </li>
+{% endblock %}

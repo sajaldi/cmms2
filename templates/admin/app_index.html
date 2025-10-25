@@ -1,0 +1,11 @@
+{% extends "admin/app_index.html" %}
+{% load maintenance_tags %}
+
+{% block content %}
+    {% if app_label == 'maintenance' %}
+        <div style="margin-bottom: 20px;">
+            {% calendar_link %}
+        </div>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

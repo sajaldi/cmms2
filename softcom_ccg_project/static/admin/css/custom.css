@@ -1,0 +1,106 @@
+/* static/admin/css/custom.css */
+
+/* --- GENERAL LAYOUT --- */
+.form-row {
+    overflow: hidden;
+    padding: 8px 0;
+}
+
+/* Estructura para el encabezado con la imagen */
+.fieldset-header {
+    display: grid;
+    grid-template-columns: 3fr 1fr; /* 3/4 para los campos, 1/4 para la imagen */
+    gap: 20px;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+/* Contenedor para los campos de la izquierda en el header */
+.header-fields-container .form-row {
+    padding: 0;
+    margin: 0;
+}
+
+/* Títulos de sección como en la maqueta */
+.module h2 {
+    background-color: #004a99; /* Azul corporativo */
+    color: white;
+    padding: 10px;
+    border-radius: 4px 4px 0 0;
+    font-size: 16px;
+    margin-bottom: 0; /* Quitar margen inferior */
+}
+.module.aligned {
+    border: 1px solid #ddd;
+    border-top: none;
+}
+
+/* --- ESTILO DE CAMPOS --- */
+.form-row label {
+    font-size: 12px;
+    color: #666;
+    font-weight: bold;
+    display: block;
+    margin-bottom: 4px;
+}
+
+.readonly, .form-row p, input, select {
+    font-size: 14px !important;
+}
+
+.readonly {
+    padding-top: 8px;
+    font-weight: normal;
+    color: #333;
+}
+
+.related-widget-wrapper + .readonly {
+    margin-left: 10px;
+    padding-top: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #004a99;
+}
+
+/* --- CONTENEDOR DE IMAGEN CORREGIDO (200x200) --- */
+.asset-image-container {
+    width: 200px;
+    height: 200px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #f0f0f0;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    overflow: hidden; /* Clave para que la imagen no se desborde */
+    margin: 0 auto;
+}
+
+.asset-image-container img {
+    max-width: 100%; /* La imagen nunca será más ancha que el contenedor */
+    max-height: 100%; /* La imagen nunca será más alta que el contenedor */
+    width: auto;     /* Mantiene la proporción */
+    height: auto;    /* Mantiene la proporción */
+    object-fit: cover; /* Escala la imagen para llenar el contenedor y recorta el exceso */
+}
+
+.asset-image-container .placeholder {
+    font-size: 80px;
+    color: #ccc;
+    user-select: none; /* Evita que el emoji se pueda seleccionar */
+}
+
+
+/* Contexto de ubicación (sin cambios) */
+.location-context-display {
+    border: 1px solid #e0e0e0;
+    padding: 15px;
+    background-color: #f9f9f9;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 1.1em;
+}
+.location-context-display ul { list-style-type: none; padding-left: 0; }
+.location-context-display li { padding-left: 20px; position: relative; margin-bottom: 5px; }
+.location-context-display li::before { content: '└─'; position: absolute; left: 0; color: #999; }
+.location-context-display .current-asset { font-weight: bold; color: #004a99; }

@@ -1,0 +1,74 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<div id="content-main">
+    <h1>{{ title }}</h1>
+
+    <!-- Selector de Año -->
+    <form method="get" action="">
+        <label for="year">Seleccionar Año:</label>
+        <select name="year" onchange="this.form.submit()">
+            {% for y in available_years %}
+                <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+        <noscript><input type="submit" value="Go"></noscript>
+    </form>
+
+    <style>
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .month-card {
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .month-header {
+            background-color: #79aec8; /* Color de cabecera de Django Admin */
+            color: white;
+            padding: 10px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .month-body {
+            padding: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .event-item {
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .event-day {
+            display: inline-block;
+            width: 30px;
+            font-weight: bold;
+        }
+    </style>
+
+    <div class="calendar-grid">
+        {% for month_num, month_events in eventos.items %}
+        <div class="month-card">
+            <div class="month-header">
+                {% if month_num == 1 %}Enero{% elif month_num == 2 %}Febrero{% elif month_num == 3 %}Marzo{% elif month_num == 4 %}Abril{% elif month_num == 5 %}Mayo{% elif month_num == 6 %}Junio{% elif month_num == 7 %}Julio{% elif month_num == 8 %}Agosto{% elif month_num == 9 %}Septiembre{% elif month_num == 10 %}Octubre{% elif month_num == 11 %}Noviembre{% elif month_num == 12 %}Diciembre{% endif %}
+            </div>
+            <div class="month-body">
+                {% for event in month_events %}
+                <div class="event-item">
+                    <span class="event-day">{{ event.dia }}</span>
+                    <span>{{ event.plan }} - <em>{{ event.activo }}</em></span>
+                </div>
+                {% empty %}
+                <p>No hay mantenimientos programados.</p>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
