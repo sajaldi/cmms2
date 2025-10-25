@@ -1,4 +1,7 @@
 # maintenance/admin.py
+"""
+Admin interface for the `maintenance` app.
+"""
 from django.contrib import admin
 from django.urls import path, reverse
 from django.shortcuts import render
@@ -7,35 +10,35 @@ from django.utils.html import format_html
 from datetime import date
 from dateutil.relativedelta import relativedelta
 
-# Importamos TODOS los modelos necesarios
 from .models import OrdenTrabajo, PlanMantenimientoPreventivo, TareaMantenimientoPreventivo, Especialidad, ManoDeObraPlan
 from assets.models import Activo
 
-# --- INLINE PARA MANO DE OBRA (NUEVO) ---
 class ManoDeObraPlanInline(admin.TabularInline):
+    """
+    Inline admin interface for `ManoDeObraPlan`.
+
+    Allows for the management of labor requirements directly within the
+    `PlanMantenimientoPreventivo` admin page.
+    """
     model = ManoDeObraPlan
     extra = 1
     verbose_name = "Personal Requerido"
     verbose_name_plural = "Personal y Horas-Hombre Estimadas"
-    # Para usar un pop-up en lugar de una lista desplegable si hay muchas especialidades
     raw_id_fields = ('especialidad',)
 
-
-### Agregar el inline de empleados
-#empleados_inline = ...
-#Crea un inline para mostrar los empleados asignados a un activo en el admin de Orden de Trabajo
-
-
-# --- REGISTRO DEL MODELO ESPECIALIDAD (NUEVO) ---
 @admin.register(Especialidad)
 class EspecialidadAdmin(admin.ModelAdmin):
+    """
+    Admin interface for the `Especialidad` model.
+    """
     search_fields = ('nombre',)
-    #inline de empleados para ver quién tiene esta especialidad
     
 
-# --- ADMIN DE ORDEN DE TRABAJO (ACTUALIZADO) ---
 @admin.register(OrdenTrabajo)
 class OrdenTrabajoAdmin(admin.ModelAdmin):
+    """
+    Admin interface for the `OrdenTrabajo` model.
+    """
     list_display = ('id', 'activo', 'tipo_mantenimiento', 'estado', 'prioridad', 'asignado_a', 'horas_hombre_reales', 'fecha_solicitud')
     fieldsets = (
         ('Información General', {'fields': ('activo', 'tipo_mantenimiento', 'estado', 'prioridad', 'plan_mp_origen')}),
@@ -48,18 +51,24 @@ class OrdenTrabajoAdmin(admin.ModelAdmin):
     list_per_page = 25
     raw_id_fields = ('activo', 'solicitado_por', 'asignado_a', 'plan_mp_origen')
 
-# --- ADMIN DE TAREA DE MP (SIN CAMBIOS) ---
 @admin.register(TareaMantenimientoPreventivo)
 class TareaMantenimientoPreventivoAdmin(admin.ModelAdmin):
+    """
+    Admin interface for the `TareaMantenimientoPreventivo` model.
+    """
     list_display = ('activo', 'plan_mp', 'proxima_ejecucion', 'ultima_ejecucion')
     list_filter = ('proxima_ejecucion',)
     search_fields = ('activo__codigo_inventario_iop', 'plan_mp__nombre_plan')
     raw_id_fields = ('activo', 'plan_mp')
 
-# --- ADMIN DE PLAN DE MANTENIMIENTO (ACTUALIZADO CON INLINE Y COLUMNA HH) ---
 @admin.register(PlanMantenimientoPreventivo)
 class PlanMantenimientoPreventivoAdmin(admin.ModelAdmin):
-    inlines = [ManoDeObraPlanInline] # <-- Integración del inline de mano de obra
+    """
+    Admin interface for the `PlanMantenimientoPreventivo` model.
+
+    Includes a custom calendar view for visualizing maintenance schedules.
+    """
+    inlines = [ManoDeObraPlanInline]
     
     list_display = ('nombre_plan', 'get_asociacion', 'frecuencia_valor', 'frecuencia_unidad', 'is_active', 'total_horas_hombre')
     list_filter = ('is_active', 'frecuencia_unidad', 'tipo_activo_asociado', 'modelo_asociado')
@@ -75,6 +84,16 @@ class PlanMantenimientoPreventivoAdmin(admin.ModelAdmin):
     )
 
     def get_asociacion(self, obj):
+        """
+        Returns a string describing the asset association of the plan.
+
+        Args:
+            obj: The `PlanMantenimientoPreventivo` instance.
+
+        Returns:
+            A string indicating whether the plan is applied to a specific
+            asset, a model, or a type of asset.
+        """
         if obj.activo_especifico:
             return f"Activo: {obj.activo_especifico.codigo_inventario_iop}"
         if obj.modelo_asociado:
@@ -85,12 +104,23 @@ class PlanMantenimientoPreventivoAdmin(admin.ModelAdmin):
     get_asociacion.short_description = "Aplicado A"
 
     def total_horas_hombre(self, obj):
+        """
+        Calculates the total estimated man-hours for the plan.
+
+        Args:
+            obj: The `PlanMantenimientoPreventivo` instance.
+
+        Returns:
+            A string with the total estimated hours, or '---' if none.
+        """
         total = sum(item.horas_hombre_estimadas for item in obj.mano_de_obra_requerida.all())
         return f"{total} HH" if total > 0 else "---"
     total_horas_hombre.short_description = 'HH Estimadas'
     
-    # --- LÓGICA DEL CALENDARIO (SE MANTIENE IGUAL) ---
     def get_urls(self):
+        """
+        Adds the custom calendar view URL to the admin URLs.
+        """
         urls = super().get_urls()
         custom_urls = [
             path('calendario/', self.admin_site.admin_view(self.calendario_view), name='maintenance_calendario_mp'),
@@ -98,6 +128,15 @@ class PlanMantenimientoPreventivoAdmin(admin.ModelAdmin):
         return custom_urls + urls
 
     def calendario_view(self, request):
+        """
+        Renders the calendar view for preventive maintenance plans.
+
+        Args:
+            request: The HTTP request.
+
+        Returns:
+            An HTTP response with the rendered calendar template.
+        """
         year = int(request.GET.get('year', timezone.now().year))
         eventos = self.calcular_eventos_anuales(year)
         context = dict(
@@ -110,6 +149,16 @@ class PlanMantenimientoPreventivoAdmin(admin.ModelAdmin):
         return render(request, 'admin/maintenance/calendario_mp.html', context)
 
     def calcular_eventos_anuales(self, year):
+        """
+        Calculates the scheduled maintenance events for a given year.
+
+        Args:
+            year: The year for which to calculate events.
+
+        Returns:
+            A dictionary with months as keys and a list of event
+            dictionaries as values.
+        """
         eventos_por_mes = {i: [] for i in range(1, 13)}
         planes = PlanMantenimientoPreventivo.objects.filter(is_active=True)
 
@@ -122,7 +171,6 @@ class PlanMantenimientoPreventivoAdmin(admin.ModelAdmin):
             elif plan.tipo_activo_asociado:
                 activos_del_plan = Activo.objects.filter(tipo_activo__in=plan.tipo_activo_asociado.get_descendants(include_self=True))
             
-            # Sumar horas-hombre estimadas para el evento del calendario
             hh_estimadas = sum(item.horas_hombre_estimadas for item in plan.mano_de_obra_requerida.all())
 
             for activo in activos_del_plan:
@@ -141,7 +189,7 @@ class PlanMantenimientoPreventivoAdmin(admin.ModelAdmin):
                             'dia': fecha_actual.day,
                             'plan': plan.nombre_plan,
                             'activo': activo.codigo_inventario_iop,
-                            'hh': hh_estimadas, # <-- Añadimos las horas-hombre
+                            'hh': hh_estimadas,
                         })
                     if plan.frecuencia_valor > 0:
                         fecha_actual += delta

@@ -1,17 +1,39 @@
 # assets/resources.py
+"""
+Import/export resources for the `assets` app.
+"""
 
 from import_export import resources, fields
 from import_export.widgets import ForeignKeyWidget, Widget
 
-# Importamos los modelos
 from .models import Activo, TipoActivo, Ubicacion, EstadoActivo, Institucion, Marca, Modelo
 
 class UbicacionJerarquicaWidget(Widget):
+    """
+    Custom widget for handling hierarchical `Ubicacion` data.
+
+    This widget allows for the import and export of locations using a
+    string-based path, such as 'Building > Floor > Room'.
+    """
     def __init__(self, separator=' > '):
         self.separator = separator
         super().__init__()
 
     def clean(self, value, row=None, **kwargs):
+        """
+        Converts a string path into a `Ubicacion` object.
+
+        Args:
+            value: The string path to clean.
+            row: The current row being imported.
+
+        Returns:
+            The `Ubicacion` object corresponding to the path.
+
+        Raises:
+            ValueError: If the path is invalid or does not correspond to an
+                        existing location.
+        """
         if not value: return None
         nombres = [name.strip() for name in value.split(self.separator)]
         ubicacion_padre = None
@@ -25,11 +47,24 @@ class UbicacionJerarquicaWidget(Widget):
         return ubicacion_encontrada
 
     def render(self, value, obj=None, **kwargs):
+        """
+        Converts a `Ubicacion` object into its string path representation.
+
+        Args:
+            value: The `Ubicacion` object to render.
+            obj: The object being exported.
+
+        Returns:
+            A string representing the full hierarchical path of the location.
+        """
         if value is None: return ""
         ancestors = value.get_ancestors(include_self=True)
         return self.separator.join([anc.nombre for anc in ancestors])
 
 class MarcaResource(resources.ModelResource):
+    """
+    Import/export resource for the `Marca` model.
+    """
     class Meta:
         model = Marca
         fields = ('id', 'nombre',)
@@ -37,18 +72,20 @@ class MarcaResource(resources.ModelResource):
         skip_unchanged = True
         report_skipped = True
 
-
-# --- NUEVO WIDGET JERÁRQUICO PARA TIPO DE ACTIVO ---
 class TipoActivoJerarquicoWidget(Widget):
     """
-    Widget personalizado para manejar la importación/exportación de Tipos de Activo
-    jerárquicos (MPTT) usando su ruta de nombres completa.
+    Custom widget for handling hierarchical `TipoActivo` data.
+
+    Similar to `UbicacionJerarquicaWidget`, but for asset types.
     """
     def __init__(self, separator=' > '):
         self.separator = separator
         super().__init__()
 
     def clean(self, value, row=None, **kwargs):
+        """
+        Converts a string path into a `TipoActivo` object.
+        """
         if not value:
             return None
         
@@ -65,14 +102,18 @@ class TipoActivoJerarquicoWidget(Widget):
         return tipo_encontrado
 
     def render(self, value, obj=None, **kwargs):
+        """
+        Converts a `TipoActivo` object into its string path representation.
+        """
         if value is None:
             return ""
         ancestors = value.get_ancestors(include_self=True)
         return self.separator.join([anc.nombre for anc in ancestors])
 
-# --- NUEVO RESOURCE PARA TIPO DE ACTIVO ---
 class TipoActivoResource(resources.ModelResource):
-    # Usamos nuestro nuevo widget para manejar el campo 'padre'
+    """
+    Import/export resource for the `TipoActivo` model.
+    """
     padre = fields.Field(
         column_name='padre',
         attribute='padre',
@@ -80,17 +121,15 @@ class TipoActivoResource(resources.ModelResource):
         
     class Meta:
         model = TipoActivo
-        # Columnas a incluir en el Excel de Tipos de Activo
         fields = ('id', 'nombre', 'codigo_universal', 'padre',)
-        # Usa el código universal como identificador único para evitar duplicados
         import_id_fields = ('codigo_universal',)
         skip_unchanged = True
         report_skipped = True
-# --- FIN DE CÓDIGO NUEVO ---
-
-
 
 class ModeloResource(resources.ModelResource):
+    """
+    Import/export resource for the `Modelo` model.
+    """
     marca = fields.Field(
         column_name='marca',
         attribute='marca',
@@ -109,6 +148,9 @@ class ModeloResource(resources.ModelResource):
         report_skipped = True
 
 class ActivoResource(resources.ModelResource):
+    """
+    Import/export resource for the `Activo` model.
+    """
     tipo_activo = fields.Field(
         column_name='tipo_activo', attribute='tipo_activo',
         widget=ForeignKeyWidget(TipoActivo, 'nombre'))
@@ -121,8 +163,6 @@ class ActivoResource(resources.ModelResource):
         column_name='modelo', attribute='modelo',
         widget=ForeignKeyWidget(Modelo, 'nombre'))
     
-    
-
     ubicacion = fields.Field(
         column_name='ubicacion', attribute='ubicacion',
         widget=UbicacionJerarquicaWidget())

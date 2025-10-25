@@ -7,11 +7,23 @@ from .models import (
 
 @admin.register(Disciplina)
 class DisciplinaAdmin(ImportExportModelAdmin):
+    """
+    Admin interface for the `Disciplina` model.
+
+    Provides import/export functionality and search capabilities for
+    disciplines.
+    """
     list_display = ['nombre', 'descripcion']
     search_fields = ['nombre', 'descripcion']
 
 @admin.register(Subdisciplina)
 class SubdisciplinaAdmin(ImportExportModelAdmin):
+    """
+    Admin interface for the `Subdisciplina` model.
+
+    Includes filtering by discipline and autocomplete fields for easier
+    management of sub-disciplines.
+    """
     list_display = ['nombre', 'disciplina', 'descripcion']
     list_filter = ['disciplina']
     search_fields = ['nombre', 'descripcion', 'disciplina__nombre']
@@ -19,21 +31,39 @@ class SubdisciplinaAdmin(ImportExportModelAdmin):
 
 @admin.register(TipoDocumento)
 class TipoDocumentoAdmin(ImportExportModelAdmin):
+    """
+    Admin interface for the `TipoDocumento` model.
+    """
     list_display = ['nombre', 'descripcion']
     search_fields = ['nombre', 'descripcion']
 
 @admin.register(EstadoDocumento)
 class EstadoDocumentoAdmin(ImportExportModelAdmin):
+    """
+    Admin interface for the `EstadoDocumento` model.
+    """
     list_display = ['nombre', 'descripcion']
     search_fields = ['nombre', 'descripcion']
 
 class VersionDocumentoInline(admin.TabularInline):
+    """
+    Inline admin interface for `VersionDocumento`.
+
+    Allows for the management of document versions directly within the
+    `Documento` admin page.
+    """
     model = VersionDocumento
     extra = 1
     fields = ['archivo', 'numero_version', 'comentarios_version', 'es_version_actual', 'usuario_version']
 
 @admin.register(Documento)
 class DocumentoAdmin(ImportExportModelAdmin):
+    """
+    Admin interface for the `Documento` model.
+
+    Provides a comprehensive interface with filtering, searching, and
+    in-line editing of document versions.
+    """
     list_display = ['codigo_documento', 'nombre', 'tipo_documento', 'estado_documento', 
                    'disciplina', 'subdisciplina', 'fecha_emision', 'fecha_vencimiento', 
                    'responsable_carga']
@@ -67,6 +97,9 @@ class DocumentoAdmin(ImportExportModelAdmin):
 
 @admin.register(VersionDocumento)
 class VersionDocumentoAdmin(ImportExportModelAdmin):
+    """
+    Admin interface for the `VersionDocumento` model.
+    """
     list_display = ['documento', 'numero_version', 'es_version_actual', 'usuario_version', 'creado_en']
     list_filter = ['es_version_actual', 'creado_en']
     search_fields = ['documento__nombre', 'documento__codigo_documento', 'comentarios_version']

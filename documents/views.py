@@ -8,6 +8,12 @@ from .serializers import (
 )
 
 class TipoDocumentoViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows `TipoDocumento` instances to be viewed or edited.
+
+    Provides standard CRUD operations for the `TipoDocumento` model.
+    It supports searching by `nombre` and `descripcion`, and ordering by `nombre`.
+    """
     queryset = TipoDocumento.objects.all()
     serializer_class = TipoDocumentoSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -16,6 +22,12 @@ class TipoDocumentoViewSet(viewsets.ModelViewSet):
     ordering = ['nombre']
 
 class EstadoDocumentoViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows `EstadoDocumento` instances to be viewed or edited.
+
+    Provides standard CRUD operations for the `EstadoDocumento` model.
+    It supports searching by `nombre` and `descripcion`, and ordering by `nombre`.
+    """
     queryset = EstadoDocumento.objects.all()
     serializer_class = EstadoDocumentoSerializer
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
@@ -24,6 +36,14 @@ class EstadoDocumentoViewSet(viewsets.ModelViewSet):
     ordering = ['nombre']
 
 class DocumentoViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows `Documento` instances to be viewed or edited.
+
+    Provides standard CRUD operations for the `Documento` model.
+    It supports filtering on various fields, searching by document code, name,
+    and description, and ordering. It also injects the request context into
+    the serializer to handle related data.
+    """
     queryset = Documento.objects.all()
     serializer_class = DocumentoSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -42,11 +62,27 @@ class DocumentoViewSet(viewsets.ModelViewSet):
     ordering = ['-creado_en']
 
     def get_serializer_context(self):
+        """
+        Injects the request object into the serializer context.
+
+        This is useful for serializers that need access to the request,
+        for example, to build absolute URLs.
+
+        Returns:
+            The serializer context dictionary with the request object included.
+        """
         context = super().get_serializer_context()
         context['request'] = self.request
         return context
 
 class VersionDocumentoViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows `VersionDocumento` instances to be viewed or edited.
+
+    Provides standard CRUD operations for the `VersionDocumento` model.
+    It supports file uploads and filtering by document, current version status,
+    and user. It also injects the request context into the serializer.
+    """
     queryset = VersionDocumento.objects.all()
     serializer_class = VersionDocumentoSerializer
     parser_classes = (MultiPartParser, FormParser)
@@ -60,6 +96,15 @@ class VersionDocumentoViewSet(viewsets.ModelViewSet):
     ordering = ['-numero_version']
 
     def get_serializer_context(self):
+        """
+        Injects the request object into the serializer context.
+
+        This is useful for serializers that need access to the request,
+        for example, to build absolute URLs for file fields.
+
+        Returns:
+            The serializer context dictionary with the request object included.
+        """
         context = super().get_serializer_context()
         context['request'] = self.request
         return context

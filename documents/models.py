@@ -5,6 +5,12 @@ from mptt.models import MPTTModel, TreeForeignKey
 
 
 class Disciplina(models.Model):
+    """
+    Represents a discipline within the organization.
+
+    Disciplines are high-level categories used to classify documents,
+    such as Mechanics, Electrical, or Instrumentation.
+    """
     nombre = models.CharField(
         max_length=100,
         unique=True,
@@ -22,10 +28,17 @@ class Disciplina(models.Model):
         ordering = ['nombre']
 
     def __str__(self):
+        """Returns the string representation of the discipline."""
         return self.nombre
 
 
 class Subdisciplina(models.Model):
+    """
+    Represents a sub-discipline that belongs to a specific discipline.
+
+    Sub-disciplines provide a more granular classification, such as
+    Motors, Transformers, or Valves.
+    """
     nombre = models.CharField(
         max_length=100,
         help_text='Ej: Motores, Transformadores, Válvulas'
@@ -48,13 +61,22 @@ class Subdisciplina(models.Model):
         unique_together = ['nombre', 'disciplina']
 
     def __str__(self):
+        """Returns the string representation of the sub-discipline."""
         return f"{self.disciplina.nombre} - {self.nombre}"
 
 
 def ruta_archivo_documento(instance, filename):
     """
-    Función para generar la ruta de almacenamiento para los archivos de documentos.
-    La ruta tendrá el formato: documents/YYYY/MM/DD/tipo_documento/filename
+    Generates the upload path for a document's file.
+
+    The path is structured as: documents/YYYY/MM/DD/tipo_documento/filename
+
+    Args:
+        instance: The `VersionDocumento` instance being saved.
+        filename: The original filename of the uploaded file.
+
+    Returns:
+        A string representing the new upload path.
     """
     fecha = instance.creado_en
     tipo_documento = instance.documento.tipo_documento.nombre.lower().replace(' ', '_')
@@ -62,6 +84,11 @@ def ruta_archivo_documento(instance, filename):
 
 
 class TipoDocumento(models.Model):
+    """
+    Represents the type of a document.
+
+    Examples include contracts, operation manuals, or specific forms.
+    """
     nombre = models.CharField(
         max_length=100,
         unique=True,
@@ -79,10 +106,17 @@ class TipoDocumento(models.Model):
         ordering = ['nombre']
 
     def __str__(self):
+        """Returns the string representation of the document type."""
         return self.nombre
 
 
 class EstadoDocumento(models.Model):
+    """
+
+    Represents the status of a document.
+
+    Examples include 'Current', 'Under Review', or 'Expired'.
+    """
     nombre = models.CharField(
         max_length=50,
         unique=True,
@@ -100,10 +134,19 @@ class EstadoDocumento(models.Model):
         ordering = ['nombre']
 
     def __str__(self):
+        """Returns the string representation of the document status."""
         return self.nombre
 
 
 class Documento(models.Model):
+    """
+    Represents the core document entity.
+
+    This model holds metadata about a document, such as its code, name,
+    type, status, and associations with other modules like assets,
+    locations, or work orders. It links to one or more `VersionDocumento`
+    instances which contain the actual files.
+    """
     codigo_documento = models.CharField(
         max_length=50,
         unique=True,
@@ -185,13 +228,27 @@ class Documento(models.Model):
         ordering = ['-creado_en']
 
     def __str__(self):
+        """Returns the string representation of the document."""
         return f"{self.codigo_documento or 'Sin código'} - {self.nombre}"
 
     def get_version_actual(self):
+        """
+        Retrieves the current version of the document.
+
+        Returns:
+            The `VersionDocumento` instance marked as the current version,
+            or None if no version is marked as current.
+        """
         return self.versiones.filter(es_version_actual=True).first()
 
 
 class VersionDocumento(models.Model):
+    """
+    Represents a specific version of a document.
+
+    Each instance holds a file, a version number, and comments for a
+    `Documento`. One version can be marked as the current one.
+    """
     documento = models.ForeignKey(
         Documento,
         on_delete=models.CASCADE,
@@ -222,9 +279,17 @@ class VersionDocumento(models.Model):
         unique_together = ['documento', 'numero_version']
 
     def __str__(self):
+        """Returns the string representation of the document version."""
         return f"{self.documento.nombre} - v{self.numero_version}"
 
     def save(self, *args, **kwargs):
+        """
+        Overrides the default save method to manage the current version.
+
+        If this version is being set as the current one, this method ensures
+        that all other versions of the same document are marked as not
+        current.
+        """
         # Si es la versión actual, desactiva las otras versiones
         if self.es_version_actual:
             VersionDocumento.objects.filter(
